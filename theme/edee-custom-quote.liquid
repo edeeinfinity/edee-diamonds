@@ -1,0 +1,184 @@
+{%- comment -%}
+  Edee Infinity – custom jewellery request form.
+  Sends a normal Shopify contact form email. Photos are uploaded first through a hidden
+  $0 product (Custom design photo upload) so they get a Shopify CDN link; the line is
+  removed from the cart straight away and the links are added to the email.
+{%- endcomment -%}
+{%- liquid
+  assign s = section.settings
+  assign fid = 'EdeeCustomQuote-' | append: section.id
+-%}
+<style>
+  .ecq{--gold:#B8975A;--ink:#0F1419;--line:rgba(15,20,25,.14);max-width:1100px;margin:0 auto;padding:8px 20px 72px;color:var(--ink)}
+  .ecq__free{display:flex;gap:14px;align-items:center;border:1px solid var(--gold);background:rgba(184,151,90,.08);padding:16px 20px;border-radius:6px;margin:0 0 36px}
+  .ecq__free strong{display:block;font-size:1.05rem;letter-spacing:.02em}
+  .ecq__free span{font-size:.95rem;opacity:.85}
+  .ecq__badge{flex:0 0 auto;width:46px;height:46px;border-radius:50%;background:var(--gold);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.8rem}
+  .ecq__steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin:0 0 44px;padding:0;list-style:none;counter-reset:s}
+  .ecq__steps li{border-top:2px solid var(--gold);padding-top:14px;counter-increment:s}
+  .ecq__steps li:before{content:counter(s);display:block;font-size:.8rem;letter-spacing:.12em;color:var(--gold);font-weight:700;margin-bottom:6px}
+  .ecq__steps h3{margin:0 0 6px;font-size:1.05rem}
+  .ecq__steps p{margin:0;font-size:.92rem;line-height:1.5;opacity:.85}
+  .ecq__form{border:1px solid var(--line);border-radius:8px;padding:28px}
+  .ecq__form h2{margin:0 0 4px;font-size:1.5rem}
+  .ecq__form .ecq__sub{margin:0 0 22px;opacity:.8;font-size:.95rem}
+  .ecq__grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px}
+  .ecq__f{display:flex;flex-direction:column;gap:6px}
+  .ecq__f--full{grid-column:1/-1}
+  .ecq__f label{font-size:.85rem;font-weight:600;letter-spacing:.02em}
+  .ecq__f input,.ecq__f select,.ecq__f textarea{font:inherit;font-size:1rem;padding:11px 12px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink);width:100%;box-sizing:border-box}
+  .ecq__f textarea{min-height:140px;resize:vertical}
+  .ecq__hint{font-size:.8rem;opacity:.7}
+  .ecq__drop{border:1.5px dashed var(--gold);border-radius:6px;padding:18px;text-align:center;background:rgba(184,151,90,.05);cursor:pointer}
+  .ecq__drop input{display:none}
+  .ecq__thumbs{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+  .ecq__thumbs figure{margin:0;position:relative;width:84px;height:84px;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+  .ecq__thumbs img{width:100%;height:100%;object-fit:cover}
+  .ecq__thumbs button{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;cursor:pointer;line-height:22px;padding:0}
+  .ecq__btn{margin-top:22px;background:var(--ink);color:#fff;border:0;padding:15px 30px;font:inherit;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border-radius:3px;cursor:pointer}
+  .ecq__btn[disabled]{opacity:.6;cursor:wait}
+  .ecq__msg{margin:14px 0 0;font-size:.92rem}
+  .ecq__ok{border:1px solid #2e7d32;background:#edf7ee;color:#1b5e20;padding:16px 18px;border-radius:6px;margin-bottom:20px}
+  .ecq__err{border:1px solid #c62828;background:#fdecea;color:#8e0000;padding:12px 16px;border-radius:6px;margin-bottom:16px}
+  .ecq__small{font-size:.82rem;opacity:.75;margin-top:14px}
+  @media (max-width:800px){.ecq__steps{grid-template-columns:1fr 1fr}.ecq__grid{grid-template-columns:1fr}.ecq__form{padding:20px}}
+  @media (max-width:480px){.ecq__steps{grid-template-columns:1fr}}
+</style>
+
+<div class="ecq" id="custom-request">
+  {%- if s.free_title != blank -%}
+    <div class="ecq__free">
+      <div class="ecq__badge">FREE</div>
+      <div><strong>{{ s.free_title }}</strong><span>{{ s.free_text }}</span></div>
+    </div>
+  {%- endif -%}
+
+  <ol class="ecq__steps">
+    <li><h3>{{ s.step1_title }}</h3><p>{{ s.step1_text }}</p></li>
+    <li><h3>{{ s.step2_title }}</h3><p>{{ s.step2_text }}</p></li>
+    <li><h3>{{ s.step3_title }}</h3><p>{{ s.step3_text }}</p></li>
+    <li><h3>{{ s.step4_title }}</h3><p>{{ s.step4_text }}</p></li>
+  </ol>
+
+  <div class="ecq__form">
+    {%- form 'contact', id: fid -%}
+      <input type="hidden" name="contact[Form]" value="Custom jewellery request">
+      {%- if form.posted_successfully? -%}
+        <div class="ecq__ok" tabindex="-1" autofocus>{{ s.success_text }}</div>
+      {%- endif -%}
+      {%- if form.errors -%}
+        <div class="ecq__err" tabindex="-1" autofocus>{{ form.errors | default_errors }}</div>
+      {%- endif -%}
+
+      <h2>{{ s.form_heading }}</h2>
+      <p class="ecq__sub">{{ s.form_sub }}</p>
+
+      <div class="ecq__grid">
+        <div class="ecq__f"><label for="{{ fid }}-name">Your name *</label>
+          <input id="{{ fid }}-name" name="contact[name]" autocomplete="name" required value="{% if form.name %}{{ form.name }}{% elsif customer %}{{ customer.name }}{% endif %}"></div>
+        <div class="ecq__f"><label for="{{ fid }}-email">Email *</label>
+          <input id="{{ fid }}-email" type="email" name="contact[email]" autocomplete="email" required value="{% if form.email %}{{ form.email }}{% elsif customer %}{{ customer.email }}{% endif %}"></div>
+        <div class="ecq__f"><label for="{{ fid }}-phone">Phone</label>
+          <input id="{{ fid }}-phone" type="tel" name="contact[phone]" autocomplete="tel"></div>
+        <div class="ecq__f"><label for="{{ fid }}-type">Type of jewellery</label>
+          <select id="{{ fid }}-type" name="contact[Jewellery type]">
+            <option>Engagement ring</option><option>Wedding band</option><option>Ring (other)</option><option>Men's ring</option><option>Earrings</option><option>Pendant or necklace</option><option>Bracelet</option><option>Nose pin</option><option>Other</option>
+          </select></div>
+        <div class="ecq__f"><label for="{{ fid }}-metal">Metal</label>
+          <select id="{{ fid }}-metal" name="contact[Metal]">
+            <option>Not sure yet</option><option>925 sterling silver</option><option>9ct gold</option><option>14ct gold</option><option>18ct gold</option><option>950 platinum</option>
+          </select></div>
+        <div class="ecq__f"><label for="{{ fid }}-colour">Metal colour</label>
+          <select id="{{ fid }}-colour" name="contact[Metal colour]">
+            <option>Not sure yet</option><option>White</option><option>Yellow</option><option>Rose</option><option>Two-tone</option>
+          </select></div>
+        <div class="ecq__f"><label for="{{ fid }}-shape">Main stone shape</label>
+          <select id="{{ fid }}-shape" name="contact[Stone shape]">
+            <option>Not sure yet</option><option>Round</option><option>Oval</option><option>Pear</option><option>Emerald</option><option>Cushion</option><option>Princess</option><option>Marquise</option><option>Radiant</option><option>Heart</option><option>Other (describe below)</option>
+          </select></div>
+        <div class="ecq__f"><label for="{{ fid }}-stonecol">Stone colour</label>
+          <select id="{{ fid }}-stonecol" name="contact[Stone colour]">
+            <option>White (colourless)</option><option>Pink</option><option>Blue</option><option>Yellow</option><option>Green</option><option>Other (describe below)</option><option>Not sure yet</option>
+          </select></div>
+        <div class="ecq__f"><label for="{{ fid }}-carat">Main stone size (approx. carats)</label>
+          <input id="{{ fid }}-carat" name="contact[Stone size]" placeholder="e.g. 1 ct, or not sure"></div>
+        <div class="ecq__f"><label for="{{ fid }}-size">Ring size (if a ring)</label>
+          <input id="{{ fid }}-size" name="contact[Ring size]" placeholder="e.g. AU N, or not sure"></div>
+        <div class="ecq__f"><label for="{{ fid }}-budget">Budget (A$)</label>
+          <select id="{{ fid }}-budget" name="contact[Budget]">
+            <option>Not sure yet</option><option>Under $1,000</option><option>$1,000 – $2,500</option><option>$2,500 – $5,000</option><option>$5,000 – $10,000</option><option>Over $10,000</option>
+          </select></div>
+        <div class="ecq__f"><label for="{{ fid }}-date">Needed by</label>
+          <input id="{{ fid }}-date" type="date" name="contact[Needed by]"></div>
+        <div class="ecq__f ecq__f--full"><label for="{{ fid }}-code">Based on one of our designs? Product code (optional)</label>
+          <input id="{{ fid }}-code" name="contact[Based on product code]" placeholder="e.g. EDR003"></div>
+        <div class="ecq__f ecq__f--full"><label for="{{ fid }}-body">Describe your idea *</label>
+          <textarea id="{{ fid }}-body" name="contact[body]" required placeholder="Tell us what you have in mind: the style, stones, engraving, who it is for, anything you like or don't like.">{{ form.body }}</textarea></div>
+        <div class="ecq__f ecq__f--full"><label>Reference files: photos, sketches, screenshots or PDFs (optional, up to {{ s.max_files }})</label>
+          <label class="ecq__drop" for="{{ fid }}-files"><strong>Tap to add files</strong><br><span class="ecq__hint">JPG, PNG or PDF, up to 10 MB each</span>
+            <input id="{{ fid }}-files" type="file" accept="image/jpeg,image/png,image/heic,image/webp,application/pdf,.pdf,.jpg,.jpeg,.png" multiple></label>
+          <div class="ecq__thumbs" data-thumbs></div>
+          <textarea name="contact[Reference files]" data-photos hidden></textarea>
+        </div>
+        <div class="ecq__f ecq__f--full"><label for="{{ fid }}-link">Reference link (optional)</label>
+          <input id="{{ fid }}-link" name="contact[Reference link]" inputmode="url" placeholder="Paste a link to a photo, Pinterest pin, Instagram post or website"></div>
+      </div>
+      <button class="ecq__btn" type="submit" data-submit>{{ s.button }}</button>
+      <p class="ecq__msg" data-msg aria-live="polite"></p>
+      <p class="ecq__small">{{ s.small_print }}</p>
+    {%- endform -%}
+  </div>
+</div>
+
+<script>
+(function(){
+  var form=document.getElementById({{ fid | json }}); if(!form) return;
+  var input=form.querySelector('#{{ fid }}-files'), thumbs=form.querySelector('[data-thumbs]'),
+      out=form.querySelector('[data-photos]'), btn=form.querySelector('[data-submit]'), msg=form.querySelector('[data-msg]');
+  var MAX={{ s.max_files | default: 5 }}, VARIANT={{ s.upload_variant_id | json }}, files=[];
+  var codeEl=form.querySelector('#{{ fid }}-code'); if(codeEl){var q=new URLSearchParams(location.search).get('design'); codeEl.value=q||'';}
+  function draw(){thumbs.innerHTML='';files.forEach(function(f,i){var fig=document.createElement('figure');var img;if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)){img=document.createElement('div');img.style.cssText='display:grid;place-items:center;height:100%;font-size:.72rem;padding:4px;text-align:center;word-break:break-all';img.textContent='PDF '+f.name.slice(0,28);}else{img=document.createElement('img');img.alt='';img.src=URL.createObjectURL(f);}var b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Remove photo');b.textContent='×';b.onclick=function(){files.splice(i,1);draw();};fig.appendChild(img);fig.appendChild(b);thumbs.appendChild(fig);});}
+  input.addEventListener('change',function(){Array.prototype.forEach.call(input.files,function(f){if(files.length>=MAX)return;if(f.size>10*1024*1024){msg.textContent=f.name+' is over 10 MB, please choose a smaller file.';return;}files.push(f);});input.value='';draw();});
+  function upload(f,ref){var fd=new FormData();fd.append('id',VARIANT);fd.append('quantity','1');fd.append('properties[_ref]',ref);fd.append('properties[_photo]',f,f.name);
+    return fetch('/cart/add.js',{method:'POST',body:fd,headers:{'Accept':'application/json'}}).then(function(r){return r.json();}).then(function(j){
+      var url=j&&j.properties&&j.properties._photo; var p=j&&j.key?fetch('/cart/change.js',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:j.key,quantity:0})}):Promise.resolve();
+      return p.then(function(){if(!url)throw new Error('upload');return url;});});}
+  form.addEventListener('submit',function(e){
+    if(!files.length) return;
+    e.preventDefault(); btn.disabled=true; msg.textContent='Uploading your files…';
+    var ref='req-'+Date.now(), urls=[], i=0;
+    (function next(){ if(i>=files.length){out.value=urls.join('\n');msg.textContent='Sending your request…';HTMLFormElement.prototype.submit.call(form);return;}
+      var f=files[i++]; upload(f,ref).then(function(u){urls.push(u);next();}).catch(function(){
+        btn.disabled=false; msg.innerHTML='Sorry, we could not upload your files. Please send your request without them and email the files to <a href="mailto:{{ s.email }}">{{ s.email }}</a>.'; files=[];draw();});
+    })();
+  });
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Edee custom request form",
+  "tag": "section",
+  "settings": [
+    { "type": "text", "id": "free_title", "label": "Free offer heading", "default": "Free CAD design and 3D render" },
+    { "type": "textarea", "id": "free_text", "label": "Free offer text", "default": "For every custom design, we prepare a CAD design and a 3D render at no cost, so you can see your piece before it is made." },
+    { "type": "text", "id": "step1_title", "label": "Step 1 title", "default": "Share your idea" },
+    { "type": "textarea", "id": "step1_text", "label": "Step 1 text", "default": "Upload a photo, sketch, screenshot or PDF, paste a link, or simply describe what you would like." },
+    { "type": "text", "id": "step2_title", "label": "Step 2 title", "default": "Receive your quote" },
+    { "type": "textarea", "id": "step2_text", "label": "Step 2 text", "default": "We reply by email with a price and delivery time for your chosen metal and lab-grown diamonds." },
+    { "type": "text", "id": "step3_title", "label": "Step 3 title", "default": "Free CAD and 3D render" },
+    { "type": "textarea", "id": "step3_text", "label": "Step 3 text", "default": "We design your piece in CAD and send you a 3D render to review. Ask for any changes." },
+    { "type": "text", "id": "step4_title", "label": "Step 4 title", "default": "We make it for you" },
+    { "type": "textarea", "id": "step4_text", "label": "Step 4 text", "default": "Once you approve the design, it is made to order and delivered insured, with its lab certificate." },
+    { "type": "text", "id": "form_heading", "label": "Form heading", "default": "Request your custom design" },
+    { "type": "textarea", "id": "form_sub", "label": "Form intro", "default": "Any style, any stone shape and stone colour, in sterling silver, 9ct, 14ct or 18ct gold, or platinum. The more detail you give, the more accurate your quote." },
+    { "type": "text", "id": "button", "label": "Button label", "default": "Send my request" },
+    { "type": "textarea", "id": "success_text", "label": "Success message", "default": "Thank you, we have your request. We will be in touch by email with your quote." },
+    { "type": "textarea", "id": "small_print", "label": "Small print", "default": "We use your details only to reply to your request. Sending a request does not commit you to buy." },
+    { "type": "text", "id": "email", "label": "Email for files if upload fails", "default": "info@edeeinfinity.com" },
+    { "type": "range", "id": "max_files", "label": "Maximum files", "min": 1, "max": 8, "step": 1, "default": 5 },
+    { "type": "text", "id": "upload_variant_id", "label": "Upload helper variant ID (do not change)", "default": "50266838958318" }
+  ],
+  "presets": [ { "name": "Edee custom request form" } ]
+}
+{% endschema %}

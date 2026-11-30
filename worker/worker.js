@@ -11,6 +11,8 @@
 //   SHOPIFY_CLIENT_SECRET  from the Shopify Dev Dashboard app                    (secret)
 //   PRODUCT_TTL_DAYS       7                                                     (plain text, optional)
 //   GH_TOKEN               GitHub fine-grained token, Actions: read & write on edee-diamonds (secret)
+//   TRADE_PRICE_LIST_ID    gid://shopify/PriceList/… for the Trade (B2B) catalog   (plain text, optional)
+//   TRADE_MULT, MARKUP, EXTRA_AUD  trade price settings                         (secrets, optional)
 // Cron triggers: 15,45 * * * * (refresh the diamond list) and 0 16 * * * (daily cleanup).
 
 const API_VERSION = '2025-07';
@@ -101,6 +103,7 @@ async function ensureProduct(env, s) {
       const d = await gql(env, `mutation($p: ID!, $v: [ProductVariantsBulkInput!]!) { productVariantsBulkUpdate(productId: $p, variants: $v) { userErrors { message } } }`, { p: ex.id, v: [{ id: v.id, price }] });
       check(d, 'productVariantsBulkUpdate');
     }
+    await setTradePrice(env, v.id, price);
     return v.id;
   }
   const c = await gql(env, `mutation($p: ProductCreateInput!, $m: [CreateMediaInput!]) {
@@ -120,7 +123,24 @@ async function ensureProduct(env, s) {
   check(u, 'productVariantsBulkUpdate');
   const pub = await gql(env, `mutation($id: ID!, $p: [PublicationInput!]!) { publishablePublish(id: $id, input: $p) { userErrors { message } } }`, { id: pid, p: [{ publicationId: await onlineStore(env) }] });
   check(pub, 'publishablePublish');
+  await setTradePrice(env, vid, price);
   return vid;
+}
+
+// Trade (B2B) price for approved trade buyers: stone cost × TRADE_MULT, excluding GST.
+// Stone cost is worked back from the retail price: (retail − EXTRA_AUD) ÷ MARKUP.
+// Only runs when TRADE_PRICE_LIST_ID and TRADE_MULT are set; a failure never blocks the retail cart.
+async function setTradePrice(env, variantId, retail) {
+  if (!env.TRADE_PRICE_LIST_ID || !env.TRADE_MULT) return;
+  try {
+    const cost = (Number(retail) - Number(env.EXTRA_AUD ?? 100)) / Number(env.MARKUP || 2);
+    const amount = Math.max(1, Math.round(cost * Number(env.TRADE_MULT))).toFixed(2);
+    const d = await gql(env, `mutation($l: ID!, $p: [PriceListPriceInput!]!) { priceListFixedPricesAdd(priceListId: $l, prices: $p) { userErrors { message } } }`,
+      { l: String(env.TRADE_PRICE_LIST_ID).trim(), p: [{ variantId, price: { amount, currencyCode: 'AUD' } }] });
+    check(d, 'priceListFixedPricesAdd');
+  } catch (e) {
+    console.error('trade price', e.message);
+  }
 }
 
 async function findStone(env, id) {

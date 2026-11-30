@@ -1,0 +1,157 @@
+{%- comment -%}
+  Edee Infinity: Trade accounts page (B2B).
+  Logged-in trade buyers (customer.b2b?) see their account links. Everyone else sees how trade accounts work and
+  an application form. The application is a normal Shopify contact form email; Edee reviews it manually and, when
+  approved, adds the business under Customers → Companies so the buyer can sign in and see trade prices.
+{%- endcomment -%}
+{%- liquid
+  assign s = section.settings
+-%}
+<style>
+  .etr{--gold:#B8975A;--ink:#0F1419;--line:rgba(15,20,25,.14);max-width:1100px;margin:0 auto;padding:8px 20px 72px;color:var(--ink)}
+  .etr__lead{font-size:1.08rem;line-height:1.6;max-width:760px;margin:0 0 30px}
+  .etr__cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:0 0 40px}
+  .etr__card{border:1px solid var(--line);border-radius:8px;padding:20px}
+  .etr__card h3{margin:0 0 8px;font-size:1.08rem}
+  .etr__card p{margin:0;font-size:.93rem;line-height:1.55;opacity:.85}
+  .etr__steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin:0 0 44px;padding:0;list-style:none;counter-reset:s}
+  .etr__steps li{border-top:2px solid var(--gold);padding-top:14px;counter-increment:s}
+  .etr__steps li:before{content:counter(s);display:block;font-size:.8rem;letter-spacing:.12em;color:var(--gold);font-weight:700;margin-bottom:6px}
+  .etr__steps h3{margin:0 0 6px;font-size:1.02rem}
+  .etr__steps p{margin:0;font-size:.92rem;line-height:1.5;opacity:.85}
+  .etr__form{border:1px solid var(--line);border-radius:8px;padding:28px}
+  .etr__form h2{margin:0 0 4px;font-size:1.5rem}
+  .etr__sub{margin:0 0 22px;opacity:.8;font-size:.95rem}
+  .etr__grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px}
+  .etr__f{display:flex;flex-direction:column;gap:6px}
+  .etr__f--full{grid-column:1/-1}
+  .etr__f label,.etr__f legend{font-size:.85rem;font-weight:600;letter-spacing:.02em}
+  .etr__f input,.etr__f select,.etr__f textarea{font:inherit;font-size:1rem;padding:11px 12px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink);width:100%;box-sizing:border-box}
+  .etr__f textarea{min-height:120px;resize:vertical}
+  .etr__f fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px 20px}
+  .etr__f fieldset label{font-weight:400;display:flex;gap:8px;align-items:center}
+  .etr__f fieldset input{width:auto}
+  .etr__btn{margin-top:22px;background:var(--ink);color:#fff;border:0;padding:15px 30px;font:inherit;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border-radius:3px;cursor:pointer;text-decoration:none;display:inline-block}
+  .etr__ok{border:1px solid #2e7d32;background:#edf7ee;color:#1b5e20;padding:16px 18px;border-radius:6px;margin-bottom:20px}
+  .etr__err{border:1px solid #c62828;background:#fdecea;color:#8e0000;padding:12px 16px;border-radius:6px;margin-bottom:16px}
+  .etr__small{font-size:.82rem;opacity:.75;margin-top:14px}
+  .etr__acct{border:1px solid var(--gold);background:rgba(184,151,90,.08);border-radius:8px;padding:24px;margin:0 0 36px}
+  .etr__acct h2{margin:0 0 6px}
+  .etr__links{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+  .etr__links a{border:1px solid var(--ink);padding:10px 18px;border-radius:3px;text-decoration:none;color:var(--ink);font-weight:600}
+  @media (max-width:800px){.etr__cards{grid-template-columns:1fr}.etr__steps{grid-template-columns:1fr 1fr}.etr__grid{grid-template-columns:1fr}.etr__form{padding:20px}}
+  @media (max-width:480px){.etr__steps{grid-template-columns:1fr}}
+</style>
+
+<div class="etr" id="trade">
+  {%- if customer and customer.b2b? -%}
+    <div class="etr__acct">
+      <h2>Your trade account is active</h2>
+      <p>You're signed in for <strong>{{ customer.current_company.name | escape }}</strong>. Prices on the website are now your trade prices, shown excluding GST. GST is added at checkout.</p>
+      <div class="etr__links">
+        <a href="{{ s.ready_stock_url | default: '/collections/trade-ready-stock' }}">Ready stock</a>
+        <a href="{{ s.diamonds_url | default: '/pages/loose-diamonds' }}">Loose diamonds</a>
+        <a href="/collections/all">All jewellery</a>
+        <a href="{{ routes.account_url }}">Orders and account</a>
+      </div>
+    </div>
+  {%- endif -%}
+
+  {%- if s.lead != blank -%}<div class="etr__lead">{{ s.lead }}</div>{%- endif -%}
+
+  <div class="etr__cards">
+    <div class="etr__card"><h3>{{ s.card1_title }}</h3><p>{{ s.card1_text }}</p></div>
+    <div class="etr__card"><h3>{{ s.card2_title }}</h3><p>{{ s.card2_text }}</p></div>
+    <div class="etr__card"><h3>{{ s.card3_title }}</h3><p>{{ s.card3_text }}</p></div>
+  </div>
+
+  <ol class="etr__steps">
+    <li><h3>{{ s.step1_title }}</h3><p>{{ s.step1_text }}</p></li>
+    <li><h3>{{ s.step2_title }}</h3><p>{{ s.step2_text }}</p></li>
+    <li><h3>{{ s.step3_title }}</h3><p>{{ s.step3_text }}</p></li>
+    <li><h3>{{ s.step4_title }}</h3><p>{{ s.step4_text }}</p></li>
+  </ol>
+
+  {%- unless customer and customer.b2b? -%}
+  <div class="etr__form" id="apply">
+    {%- form 'contact', id: 'EdeeTradeForm' -%}
+      {%- if form.posted_successfully? -%}
+        <div class="etr__ok" role="status">{{ s.success_text }}</div>
+      {%- else -%}
+        <h2>{{ s.form_title }}</h2>
+        <p class="etr__sub">{{ s.form_text }}</p>
+        {%- if form.errors -%}<div class="etr__err">{{ form.errors | default_errors }}</div>{%- endif -%}
+        <input type="hidden" name="contact[Form]" value="Trade account application">
+        <div class="etr__grid">
+          <div class="etr__f"><label for="etr-name">Your name *</label><input id="etr-name" name="contact[name]" required autocomplete="name"></div>
+          <div class="etr__f"><label for="etr-email">Email (this becomes your trade login) *</label><input id="etr-email" type="email" name="contact[email]" required autocomplete="email"></div>
+          <div class="etr__f"><label for="etr-phone">Phone *</label><input id="etr-phone" type="tel" name="contact[phone]" required autocomplete="tel"></div>
+          <div class="etr__f"><label for="etr-company">Business name *</label><input id="etr-company" name="contact[Business name]" required autocomplete="organization"></div>
+          <div class="etr__f"><label for="etr-abn">ABN or business registration number</label><input id="etr-abn" name="contact[ABN or business number]"></div>
+          <div class="etr__f"><label for="etr-type">Type of business *</label>
+            <select id="etr-type" name="contact[Business type]" required>
+              <option value="">Choose one</option>
+              <option>Jewellery retailer (store)</option>
+              <option>Online jewellery retailer</option>
+              <option>Jeweller / manufacturer</option>
+              <option>Designer</option>
+              <option>Wholesaler / distributor</option>
+              <option>Other</option>
+            </select></div>
+          <div class="etr__f etr__f--full"><label for="etr-addr">Business address *</label><input id="etr-addr" name="contact[Business address]" required autocomplete="street-address" placeholder="Street, suburb, state, postcode, country"></div>
+          <div class="etr__f"><label for="etr-web">Website or social media</label><input id="etr-web" name="contact[Website or social]" placeholder="https:// or @handle"></div>
+          <div class="etr__f"><label for="etr-vol">Expected monthly purchases</label>
+            <select id="etr-vol" name="contact[Expected monthly purchases]">
+              <option value="">Choose one</option>
+              <option>Under A$2,000</option>
+              <option>A$2,000 – A$10,000</option>
+              <option>A$10,000 – A$50,000</option>
+              <option>Over A$50,000</option>
+            </select></div>
+          <div class="etr__f etr__f--full"><legend>Interested in</legend>
+            <fieldset>
+              <label><input type="checkbox" name="contact[Interested in: loose diamonds]" value="Yes"> Certified loose lab-grown diamonds</label>
+              <label><input type="checkbox" name="contact[Interested in: ready stock]" value="Yes"> Ready-stock jewellery</label>
+              <label><input type="checkbox" name="contact[Interested in: made to order]" value="Yes"> Made-to-order jewellery</label>
+              <label><input type="checkbox" name="contact[Interested in: custom]" value="Yes"> Custom designs</label>
+            </fieldset></div>
+          <div class="etr__f etr__f--full"><label for="etr-msg">Anything else we should know?</label><textarea id="etr-msg" name="contact[body]"></textarea></div>
+        </div>
+        <button type="submit" class="etr__btn">{{ s.button_label }}</button>
+        <p class="etr__small">{{ s.small_print }}</p>
+      {%- endif -%}
+    {%- endform -%}
+  </div>
+  {%- endunless -%}
+</div>
+
+{% schema %}
+{
+  "name": "Edee trade accounts",
+  "settings": [
+    { "type": "richtext", "id": "lead", "label": "Intro", "default": "<p>Trade accounts are for jewellers, retailers and designers. Once approved, you sign in with your email and see trade prices on our lab-grown diamond jewellery, certified loose lab-grown diamonds and our ready-stock pieces.</p>" },
+    { "type": "text", "id": "card1_title", "label": "Card 1 title", "default": "Trade prices, excluding GST" },
+    { "type": "textarea", "id": "card1_text", "label": "Card 1 text", "default": "Approved accounts see trade prices across the website. Prices are shown excluding GST, and GST is added at checkout on a tax invoice." },
+    { "type": "text", "id": "card2_title", "label": "Card 2 title", "default": "Ready stock" },
+    { "type": "textarea", "id": "card2_text", "label": "Card 2 text", "default": "Finished pieces available now from our workshop in Surat, each listed with its exact specifications. They're one piece each and only visible to trade accounts." },
+    { "type": "text", "id": "card3_title", "label": "Card 3 title", "default": "Certified loose diamonds" },
+    { "type": "textarea", "id": "card3_text", "label": "Card 3 text", "default": "IGI and GIA certified lab-grown diamonds at trade prices. The minimum trade order for loose diamonds is A$1,000 (excluding GST)." },
+    { "type": "text", "id": "step1_title", "label": "Step 1 title", "default": "Apply" },
+    { "type": "textarea", "id": "step1_text", "label": "Step 1 text", "default": "Tell us about your business using the form below." },
+    { "type": "text", "id": "step2_title", "label": "Step 2 title", "default": "We review" },
+    { "type": "textarea", "id": "step2_text", "label": "Step 2 text", "default": "We check every application personally and may contact you for more details." },
+    { "type": "text", "id": "step3_title", "label": "Step 3 title", "default": "Sign in" },
+    { "type": "textarea", "id": "step3_text", "label": "Step 3 text", "default": "Once approved, sign in with the email you applied with. We'll send you a code, so there's no password to remember." },
+    { "type": "text", "id": "step4_title", "label": "Step 4 title", "default": "Order at trade prices" },
+    { "type": "textarea", "id": "step4_text", "label": "Step 4 text", "default": "Your trade prices show while you're signed in. Pay securely at checkout." },
+    { "type": "text", "id": "form_title", "label": "Form title", "default": "Apply for a trade account" },
+    { "type": "textarea", "id": "form_text", "label": "Form intro", "default": "Fields marked * are required." },
+    { "type": "text", "id": "button_label", "label": "Button", "default": "Send application" },
+    { "type": "textarea", "id": "success_text", "label": "Success message", "default": "Thank you. We've received your application and will email you once we've reviewed it." },
+    { "type": "textarea", "id": "small_print", "label": "Small print", "default": "We use these details only to review your trade application and manage your account. Trade accounts are approved at Edee Infinity's discretion." },
+    { "type": "url", "id": "ready_stock_url", "label": "Ready stock collection" },
+    { "type": "url", "id": "diamonds_url", "label": "Loose diamonds page" }
+  ],
+  "presets": [{ "name": "Edee trade accounts" }]
+}
+{% endschema %}

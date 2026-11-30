@@ -1,0 +1,73 @@
+{%- comment -%}
+  Edee Infinity: shown only to signed-in trade (B2B) buyers.
+  1. A slim bar at the top: company name, "prices exclude GST", links to ready stock and loose diamonds.
+  2. Loose-diamond minimum: if the cart has loose diamonds totalling less than A$1,000 (ex GST),
+     the checkout buttons are disabled and a message explains why. Change edee_min below to adjust.
+{%- endcomment -%}
+{%- if customer and customer.b2b? -%}
+  {%- assign edee_min = 100000 -%}
+  <style>
+    .edee-tbar{background:#0F1419;color:#F5FBFF;font-size:.85rem;text-align:center;padding:8px 14px;line-height:1.5}
+    .edee-tbar a{color:#C8E6F0;text-decoration:underline;margin:0 6px}
+    .edee-tmin{border:1px solid #B8975A;background:rgba(184,151,90,.1);color:#0F1419;padding:12px 14px;border-radius:6px;font-size:.9rem;margin:10px 0;line-height:1.5}
+  </style>
+  <div class="edee-tbar" id="edee-tbar">
+    Trade account: <strong>{{ customer.current_company.name | escape }}</strong> · Prices exclude GST (added at checkout) ·
+    <a href="/collections/trade-ready-stock">Ready stock</a><a href="/pages/loose-diamonds">Loose diamonds</a><a href="/pages/trade-accounts">Trade info</a>
+  </div>
+  <script>
+    (function () {
+      var bar = document.getElementById('edee-tbar');
+      if (bar && document.body.firstChild !== bar) document.body.insertBefore(bar, document.body.firstChild);
+      var MIN = {{ edee_min }}, timer = null, running = false;
+      var fmt = function (c) { return 'A$' + (c / 100).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+      function buttons() {
+        return document.querySelectorAll('[name="checkout"], .cart__checkout-button, shopify-accelerated-checkout-cart, .additional-checkout-buttons, .shopify-payment-button');
+      }
+      async function check() {
+        if (running) return; running = true;
+        try {
+          var cart = await fetch('/cart.js', { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); });
+          var dia = cart.items.filter(function (i) { return i.product_type === 'Loose Diamond'; })
+                              .reduce(function (s, i) { return s + i.final_line_price; }, 0);
+          var short = dia > 0 && dia < MIN;
+          document.querySelectorAll('.edee-tmin').forEach(function (n) { n.remove(); });
+          buttons().forEach(function (b) {
+            if (short) {
+              b.setAttribute('data-edee-min', '1');
+              if ('disabled' in b) b.disabled = true;
+              b.style.pointerEvents = 'none'; b.style.opacity = '.45';
+            } else if (b.getAttribute('data-edee-min')) {
+              b.removeAttribute('data-edee-min');
+              if ('disabled' in b) b.disabled = false;
+              b.style.pointerEvents = ''; b.style.opacity = '';
+            }
+          });
+          if (short) {
+            var first = document.querySelectorAll('[name="checkout"], .cart__checkout-button');
+            first.forEach(function (b) {
+              var m = document.createElement('div');
+              m.className = 'edee-tmin';
+              m.textContent = 'The minimum trade order for loose diamonds is ' + fmt(MIN) + ' excluding GST. Your loose diamonds total ' + fmt(dia) + ', so please add ' + fmt(MIN - dia) + ' more to check out.';
+              b.parentNode.insertBefore(m, b);
+            });
+          }
+        } catch (e) {} finally { running = false; }
+      }
+      function soon() { clearTimeout(timer); timer = setTimeout(check, 400); }
+      document.addEventListener('DOMContentLoaded', check);
+      if (document.readyState !== 'loading') check();
+      ['cart:update', 'cart:updated', 'cart:change', 'cart-drawer:open'].forEach(function (e) { document.addEventListener(e, soon); });
+      new MutationObserver(function (list) {
+        for (var i = 0; i < list.length; i++) {
+          var t = list[i].target;
+          if (t.nodeType === 1 && !(t.classList && t.classList.contains('edee-tmin')) && t.closest && t.closest('cart-items-component, cart-drawer-component, .cart-drawer, .cart-items, #cart-form, .cart__summary, .cart-summary')) { soon(); return; }
+        }
+      }).observe(document.documentElement, { childList: true, subtree: true });
+      document.addEventListener('submit', function (e) {
+        var f = e.target; if (!f || !(f.id === 'cart-form' || (f.action || '').indexOf('/cart') > -1)) return;
+        var sub = e.submitter; if (sub && sub.getAttribute('data-edee-min')) { e.preventDefault(); }
+      }, true);
+    })();
+  </script>
+{%- endif -%}
